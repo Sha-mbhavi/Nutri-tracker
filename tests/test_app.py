@@ -1,6 +1,23 @@
 import pytest
-from app import create_app
+from app import create_app, _validate_neon_database_uri
 from app.models import db, User, FoodItem, Meal, MealItem
+
+
+@pytest.mark.parametrize("database_uri", [
+    None,
+    "sqlite:///nutritrack.db",
+    "postgresql+psycopg://user:password@localhost/nutritrack",
+])
+def test_non_neon_database_urls_are_rejected(database_uri):
+    with pytest.raises(RuntimeError, match="Neon PostgreSQL"):
+        _validate_neon_database_uri(database_uri)
+
+
+def test_neon_database_url_is_accepted():
+    _validate_neon_database_uri(
+        "postgresql+psycopg://user:password@ep-example.neon.tech/neondb?sslmode=require"
+    )
+
 
 @pytest.fixture
 def client():

@@ -1,9 +1,26 @@
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+load_dotenv(Path(__file__).resolve().with_name(".env"))
+
+
+def _database_uri():
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        return None
+
+    scheme, separator, remainder = database_url.partition("://")
+    if separator and scheme in {"postgres", "postgresql"}:
+        return f"postgresql+psycopg://{remainder}"
+    return database_url
 
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "development-only-key-change-me")
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///nutritrack.db")
+    SQLALCHEMY_DATABASE_URI = _database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

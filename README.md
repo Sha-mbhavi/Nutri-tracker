@@ -10,7 +10,7 @@ NutriTrack is a Flask wellness application for recording meals, nutrition target
 - Water and goal tracking
 - Daily dashboard and rule-based wellness prompts
 - Reminders, profile management, and restricted administrator view
-- SQLite development database and SQLAlchemy models
+- Neon PostgreSQL database and SQLAlchemy models
 
 ## Local setup
 
@@ -22,15 +22,15 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open http://127.0.0.1:5000. The SQLite database is created automatically in the instance directory and a small sample catalog is seeded.
+Set `DATABASE_URL` in the root `.env` file to a Neon PostgreSQL connection URL before starting the app. Open http://127.0.0.1:5000. Tables are created automatically and a small sample catalog is seeded. The app does not migrate data from an existing SQLite database.
 
 ## Configuration
 
 - `SECRET_KEY`: replace the development key in production.
-- `DATABASE_URL`: SQLAlchemy connection URL. The default is SQLite for local development.
+- `DATABASE_URL`: required Neon PostgreSQL connection URL. The app rejects missing or non-Neon database URLs outside tests.
 - `SESSION_COOKIE_SECURE`: set to `true` in production when the application is served over HTTPS.
 
-Production deployments must use HTTPS and secure session-cookie settings.
+Production deployments must use HTTPS and secure session-cookie settings. Tests use an isolated in-memory SQLite database; the application does not use SQLite at runtime.
 
 ## Tests
 

@@ -2,6 +2,8 @@ import os
 from datetime import date
 from flask import Flask
 from sqlalchemy import inspect, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 from config import Config
 from .extensions import db, login_manager
@@ -9,11 +11,29 @@ from .models import FoodCategory, FoodItem, Recipe, User
 from .core.errors import register_error_handlers
 
 
+def _validate_neon_database_uri(database_uri):
+    try:
+        parsed_uri = make_url(database_uri) if database_uri else None
+    except ArgumentError:
+        parsed_uri = None
+
+    if (
+        parsed_uri is None
+        or parsed_uri.drivername != "postgresql+psycopg"
+        or not parsed_uri.host
+        or not parsed_uri.host.lower().endswith(".neon.tech")
+    ):
+        raise RuntimeError("DATABASE_URL must point to a Neon PostgreSQL database.")
+
+
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+
+    if not app.testing:
+        _validate_neon_database_uri(app.config.get("SQLALCHEMY_DATABASE_URI"))
 
     db.init_app(app)
     login_manager.init_app(app)
