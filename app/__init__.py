@@ -3,8 +3,6 @@ from datetime import date, datetime, time, timedelta
 import random
 from flask import Flask
 from sqlalchemy import inspect, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.exc import ArgumentError
 
 from config import Config
 from .extensions import db, login_manager
@@ -22,21 +20,6 @@ from .models import (
     WeightLog,
 )
 from .core.errors import register_error_handlers
-
-
-def _validate_neon_database_uri(database_uri):
-    try:
-        parsed_uri = make_url(database_uri) if database_uri else None
-    except ArgumentError:
-        parsed_uri = None
-
-    if (
-        parsed_uri is None
-        or parsed_uri.drivername != "postgresql+psycopg"
-        or not parsed_uri.host
-        or not parsed_uri.host.lower().endswith(".neon.tech")
-    ):
-        raise RuntimeError("DATABASE_URL must point to a Neon PostgreSQL database.")
 
 
 # Standardized 7-Category Curated Food Catalog (56 items across 7 distinct categories)
@@ -426,12 +409,6 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
-    if not app.testing:
-        _validate_neon_database_uri(app.config.get("SQLALCHEMY_DATABASE_URI"))
-
-    if not app.testing:
-        _validate_neon_database_uri(app.config.get("SQLALCHEMY_DATABASE_URI"))
-
     db.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
@@ -496,7 +473,7 @@ def create_app(test_config=None):
         if "food_allergies" not in profile_columns:
             db.session.execute(text("ALTER TABLE profile ADD COLUMN food_allergies VARCHAR(500)"))
             db.session.commit()
-
+        
         activity_columns = {column["name"] for column in inspector.get_columns("activity_log")}
         if "ip_address" not in activity_columns:
             db.session.execute(text("ALTER TABLE activity_log ADD COLUMN ip_address VARCHAR(45)"))
@@ -504,7 +481,6 @@ def create_app(test_config=None):
 
         seed_data()
         seed_recipes()
-        if app.testing:
-            seed_users()
+        seed_users()
 
     return app
